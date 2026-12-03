@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestión de citas — Asesorías CETI</title>
+  <link rel="stylesheet" href="../materias/materias.css">
+  <style>
+    .salir { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    .cita-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--paper); }
+    .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .acciones button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .acciones .prim { background: var(--amber); border-color: var(--amber); font-weight: 600; }
+    .acciones .pel { color: var(--danger); border-color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="marca"><span class="logo">CT</span><span>Asesorías CETI</span></div>
+    <nav class="menu">
+      <a href="asesor.html">Inicio</a>
+      <a href="mis-materias.html">Mis materias</a>
+      <a href="disponibilidad.html">Mi disponibilidad</a>
+      <a href="citas.html" class="activo">Mis citas</a>
+      <a href="../perfil/perfil.html">Mi perfil</a>
+    </nav>
+    <button id="btnSalir" class="salir" type="button">Salir</button>
+  </header>
+
+  <main class="contenido">
+    <h1>Solicitudes y citas del asesor</h1>
+    <div id="listaCitas"></div>
+  </main>
+
+  <script src="../compartido/sesion.js"></script>
+  <script>
+    document.getElementById('btnSalir').addEventListener('click', Sesion.salir);
+    function cargar() {
+      fetch('/api/citas').then(r => r.json()).then(d => {
+        var cont = document.getElementById('listaCitas');
+        cont.innerHTML = '';
+        if (!d.ok || !d.citas.length) {
+          cont.innerHTML = '<div class="mensaje">No tienes citas registradas aún.</div>';
+          return;
+        }
+        d.citas.forEach(c => {
+          var div = document.createElement('div');
+          div.className = 'cita-card';
+          var fecha = String(c.fecha).slice(0, 10);
+          div.innerHTML =
+            '<div style="display:flex;justify-content:space-between"><strong>' + c.materia_nombre + '</strong><span class="badge">' + c.estado + '</span></div>' +
+            '<p style="margin:6px 0">Alumno: <b>' + c.alumno_nombre + '</b> · ' + fecha + ' ' + String(c.hora_inicio).slice(0,5) + '–' + String(c.hora_fin).slice(0,5) + ' (' + c.modalidad + ')</p>' +
+            (c.tema ? '<p style="margin:4px 0;font-size:.9rem">Tema: ' + c.tema + '</p>' : '') +
+            (c.ubicacion_o_enlace ? '<p style="margin:4px 0;font-size:.9rem">Lugar/Enlace: ' + c.ubicacion_o_enlace + '</p>' : '');
+
+          var acc = document.createElement('div');
+          acc.className = 'acciones';
+
+          if (c.estado === 'Pendiente') {
+            var bAcep = document.createElement('button');
+            bAcep.className = 'prim';
+            bAcep.textContent = 'Aceptar solicitud';
+            bAcep.onclick = function () {
+              var ubic = c.modalidad === 'Presencial' ? prompt('Lugar / cubículo:', 'Edificio B - Sala de Asesorías') : null;
+              fetch('/api/citas/' + c.id_cita + '/aceptar', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ ubicacion: ubic })
+              }).then(() => cargar());
+            };
+            acc.appendChild(bAcep);
+
+            var bRech = document.createElement('button');
+            bRech.className = 'pel';
+            bRech.textContent = 'Rechazar';
+            bRech.onclick = function () {
+              var mot = prompt('Motivo obligatorio del rechazo:');
+              if (!mot) return;
+              fetch('/api/citas/' + c.id_cita + '/rechazar', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ motivo: mot })
+              }).then(() => cargar());
+            };
+            acc.appendChild(bRech);
+          }
+
+          if (c.estado === 'Confirmada') {
+            var bComp = document.createElement('button');
+            bComp.className = 'prim';
+            bComp.textContent = 'Cerrar como Completada';
+            bComp.onclick = function () {
+              fetch('/api/citas/' + c.id_cita + '/cerrar', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ asistio: true })
+              }).then(() => cargar());
+            };
+            acc.appendChild(bComp);
+
+            var bInas = document.createElement('button');
+            bInas.className = 'pel';
+            bInas.textContent = 'Cerrar por inasistencia';
+            bInas.onclick = function () {
+              fetch('/api/citas/' + c.id_cita + '/cerrar', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ asistio: false })
+              }).then(() => cargar());
+            };
+            acc.appendChild(bInas);
+          }
+
+          if (c.estado === 'Completada' && !c.ya_calificada) {
+            var bEv = document.createElement('button');
+            bEv.className = 'prim';
+            bEv.textContent = 'Evaluar alumno';
+            bEv.onclick = function () {
+              var c1 = prompt('Puntualidad del alumno (1 a 5):', '5');
+              var c2 = prompt('Compromiso / participación (1 a 5):', '5');
+              var com = prompt('Comentario opcional:', '');
+              if (!c1 || !c2) return;
+              fetch('/api/citas/' + c.id_cita + '/evaluar', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ criterio_1: Number(c1), criterio_2: Number(c2), comentario: com })
+              }).then(() => cargar());
+            };
+            acc.appendChild(bEv);
+          }
+
+          div.appendChild(acc);
+          cont.appendChild(div);
+        });
+      });
+    }
+    Sesion.cargar().then(cargar);
+  </script>
+</body>
+</html>

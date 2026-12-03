@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel del Alumno — Asesorías CETI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../materias/materias.css">
+  <style>
+    .salir { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    .kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 20px 0; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+    .kpi .num { font-family: var(--font-head); font-size: 1.8rem; font-weight: 700; color: var(--ink); display: block; }
+    .kpi .lbl { color: var(--muted); font-size: .88rem; }
+    .atajos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 20px; }
+    .atajo { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; color: var(--text); text-decoration: none; }
+    .atajo:hover { border-color: var(--amber); }
+    .atajo h2 { margin: 0 0 6px; font-size: 1.05rem; font-family: var(--font-head); }
+    .atajo p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .proxima { background: var(--card); border-left: 4px solid var(--amber); border-radius: 10px; padding: 18px; margin-top: 20px; border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="marca"><span class="logo">CT</span><span>Asesorías CETI</span></div>
+    <nav class="menu">
+      <a href="dashboard.html" class="activo">Inicio</a>
+      <a href="../materias/materias.html">Materias</a>
+      <a href="horario.html">Mis horas libres</a>
+      <a href="citas.html">Mis citas</a>
+      <a href="../perfil/perfil.html">Mi perfil</a>
+    </nav>
+    <button id="btnSalir" class="salir" type="button">Salir</button>
+  </header>
+
+  <main class="contenido">
+    <h1>Panel del Alumno</h1>
+    <p class="sub" id="saludo">Cargando…</p>
+
+    <section class="kpis">
+      <div class="kpi"><span class="num" id="kpiConfirmadas">0</span><span class="lbl">Citas confirmadas</span></div>
+      <div class="kpi"><span class="num" id="kpiPendientes">0</span><span class="lbl">Solicitudes pendientes</span></div>
+      <div class="kpi"><span class="num" id="kpiCompletadas">0</span><span class="lbl">Asesorías completadas</span></div>
+    </section>
+
+    <section id="boxProxima" class="proxima" hidden>
+      <h3 style="margin:0 0 6px;font-family:var(--font-head)">Próxima asesoría confirmada</h3>
+      <p id="txtProxima" style="margin:0"></p>
+    </section>
+
+    <section class="atajos">
+      <a class="atajo" href="../materias/materias.html">
+        <h2>Catálogo de materias</h2>
+        <p>Explora las materias disponibles, índices de rezago y asesores activos.</p>
+      </a>
+      <a class="atajo" href="horario.html">
+        <h2>Match de horarios</h2>
+        <p>Configura tus horas libres y encuentra asesores compatibles al instante.</p>
+      </a>
+      <a class="atajo" href="citas.html">
+        <h2>Mis citas e historial</h2>
+        <p>Revisa tus sesiones confirmadas, reprograma, cancela o evalúa tus asesorías.</p>
+      </a>
+    </section>
+  </main>
+
+  <script src="../compartido/sesion.js"></script>
+  <script>
+    document.getElementById('btnSalir').addEventListener('click', Sesion.salir);
+    Sesion.cargar().then(function (u) {
+      document.getElementById('saludo').textContent = 'Hola, ' + u.nombre + ' (' + u.codigo + ').';
+      return fetch('/api/citas').then(r => r.json());
+    }).then(function (d) {
+      if (!d || !d.ok) return;
+      var conf = d.citas.filter(c => c.estado === 'Confirmada');
+      var pend = d.citas.filter(c => c.estado === 'Pendiente' || c.estado === 'Pendiente_Confirmacion');
+      var comp = d.citas.filter(c => c.estado === 'Completada');
+      document.getElementById('kpiConfirmadas').textContent = conf.length;
+      document.getElementById('kpiPendientes').textContent = pend.length;
+      document.getElementById('kpiCompletadas').textContent = comp.length;
+      if (conf.length > 0) {
+        var p = conf[conf.length - 1];
+        document.getElementById('boxProxima').hidden = false;
+        document.getElementById('txtProxima').textContent = p.materia_nombre + ' con ' + p.asesor_nombre + ' — ' + String(p.fecha).slice(0,10) + ' ' + String(p.hora_inicio).slice(0,5) + ' (' + p.modalidad + ')';
+      }
+    });
+  </script>
+</body>
+</html>

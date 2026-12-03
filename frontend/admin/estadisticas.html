@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estadísticas y Reportes — Asesorías CETI</title>
+  <link rel="stylesheet" href="../materias/materias.css">
+  <style>
+    .salir { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 20px 0; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    .kpi .num { font-size: 1.6rem; font-weight: 700; display: block; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .barra-row { margin-bottom: 10px; }
+    .barra-bg { background: var(--paper); height: 12px; border-radius: 6px; overflow: hidden; }
+    .barra-fill { background: var(--amber); height: 100%; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="marca"><span class="logo">CT</span><span>Asesorías CETI</span></div>
+    <nav class="menu">
+      <a href="admin.html">Inicio</a>
+      <a href="estadisticas.html" class="activo">Estadísticas</a>
+      <a href="materias.html">Materias</a>
+      <a href="usuarios.html">Usuarios</a>
+      <a href="reportes.html">Reportes</a>
+    </nav>
+    <button id="btnSalir" class="salir" type="button">Salir</button>
+  </header>
+
+  <main class="contenido">
+    <h1>Resumen y Estadísticas del Sistema</h1>
+    <div class="kpis">
+      <div class="kpi"><span class="num" id="kAlumnos">0</span><span>Alumnos activos</span></div>
+      <div class="kpi"><span class="num" id="kAsesores">0</span><span>Asesores activos</span></div>
+      <div class="kpi"><span class="num" id="kCompletadas">0</span><span>Citas completadas</span></div>
+      <div class="kpi"><span class="num" id="kPendientes">0</span><span>Citas pendientes</span></div>
+    </div>
+
+    <section class="panel">
+      <h2>Exportar reporte de citas (CSV)</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div><label>Desde</label><input type="date" id="fInicio"></div>
+        <div><label>Hasta</label><input type="date" id="fFin"></div>
+        <button class="boton" id="btnCsv" type="button">Descargar CSV</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Índice de rezago y cobertura por materia</h2>
+      <div id="graficaRezago"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Ranking de asesores</h2>
+      <table>
+        <thead><tr><th>Asesor</th><th>Correo</th><th>Calificación</th><th>Reseñas</th><th>Completadas</th></tr></thead>
+        <tbody id="tablaRanking"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="../compartido/sesion.js"></script>
+  <script>
+    document.getElementById('btnSalir').addEventListener('click', Sesion.salir);
+    document.getElementById('btnCsv').addEventListener('click', function () {
+      var ini = document.getElementById('fInicio').value;
+      var fin = document.getElementById('fFin').value;
+      window.location.href = '/api/admin/exportar-csv?inicio=' + encodeURIComponent(ini) + '&fin=' + encodeURIComponent(fin);
+    });
+
+    Sesion.cargar().then(() => fetch('/api/admin/estadisticas')).then(r => r.json()).then(d => {
+      if (!d.ok) return;
+      document.getElementById('kAlumnos').textContent = d.totales.alumnos_activos;
+      document.getElementById('kAsesores').textContent = d.totales.asesores_activos;
+      document.getElementById('kCompletadas').textContent = d.totales.citas_completadas;
+      document.getElementById('kPendientes').textContent = d.totales.citas_pendientes;
+
+      var graf = document.getElementById('graficaRezago');
+      d.rezago.forEach(m => {
+        var pct = m.indice_rezago || 0;
+        var alerta = Number(m.asesores) === 0 ? ' <b style="color:var(--danger)">(SIN ASESORES)</b>' : ' (' + m.asesores + ' asesores)';
+        var row = document.createElement('div');
+        row.className = 'barra-row';
+        row.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:.9rem"><span>' + m.clave + ' — ' + m.nombre + alerta + '</span><strong>' + pct + '%</strong></div>' +
+          '<div class="barra-bg"><div class="barra-fill" style="width:' + Math.min(100, pct) + '%"></div></div>';
+        graf.appendChild(row);
+      });
+
+      var tbody = document.getElementById('tablaRanking');
+      d.rankingAsesores.forEach(a => {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + a.nombre + '</td><td>' + a.correo + '</td><td>' + (a.calificacion_promedio ? Number(a.calificacion_promedio).toFixed(2) + ' ★' : 'Sin dato') + '</td><td>' + a.total_resenas + '</td><td>' + a.sesiones_completadas + '</td>';
+        tbody.appendChild(tr);
+      });
+    });
+  </script>
+</body>
+</html>

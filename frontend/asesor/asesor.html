@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel del asesor — Asesorías CETI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../materias/materias.css">
+  <link rel="stylesheet" href="asesor.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="marca">
+      <span class="logo">CT</span>
+      <span>Asesorías CETI</span>
+    </div>
+    <nav class="menu" aria-label="Menú principal">
+      <a href="asesor.html" class="activo" aria-current="page">Inicio</a>
+      <a href="mis-materias.html">Mis materias</a>
+      <a href="disponibilidad.html">Mi disponibilidad</a>
+      <a href="citas.html">Mis citas</a>
+      <a href="materias.html">Catálogo</a>
+      <a href="../perfil/perfil.html">Mi perfil</a>
+    </nav>
+    <button id="btnSalir" class="salir" type="button">Salir</button>
+  </header>
+
+  <main class="contenido">
+    <h1>Panel del asesor</h1>
+    <p class="sub" id="saludo">Cargando…</p>
+
+    <section class="atajos">
+      <a class="atajo" href="citas.html">
+        <h2>Mis citas y solicitudes</h2>
+        <p>Acepta, rechaza, reprograma o cierra tus sesiones de asesoría.</p>
+      </a>
+      <a class="atajo" href="mis-materias.html">
+        <h2>Mis materias</h2>
+        <p>Elige las materias en las que das asesoría para que los alumnos te encuentren.</p>
+      </a>
+      <a class="atajo" href="disponibilidad.html">
+        <h2>Mi disponibilidad</h2>
+        <p>Marca los bloques de horario en los que puedes dar asesorías.</p>
+      </a>
+      <a class="atajo" href="materias.html">
+        <h2>Catálogo de materias</h2>
+        <p>Consulta las materias y cuántos asesores las imparten.</p>
+      </a>
+    </section>
+  </main>
+
+  <script src="../compartido/sesion.js"></script>
+  <script src="asesor.js"></script>
+</body>
+</html>
