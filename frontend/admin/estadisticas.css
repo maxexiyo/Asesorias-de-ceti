@@ -1,0 +1,14 @@
+.salir { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 20px 0; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.kpi .num { font-size: 1.6rem; font-weight: 700; display: block; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+.barra-row { margin-bottom: 10px; }
+.barra-bg { background: var(--paper); height: 12px; border-radius: 6px; overflow: hidden; }
+.barra-fill { background: var(--amber); height: 100%; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+
+.filtros-csv { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.barra-info { display: flex; justify-content: space-between; font-size: .9rem; }
+.sin-asesores { color: var(--danger); }

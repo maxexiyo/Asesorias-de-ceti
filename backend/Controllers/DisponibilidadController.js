@@ -1,4 +1,5 @@
 const disponibilidadModel = require('../Models/DisponibilidadModel');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 
 // En la pantalla los días llevan acento; en la base de datos el enum es 'Miercoles'
 const DIA_A_BD = { 'Lunes': 'Lunes', 'Martes': 'Martes', 'Miércoles': 'Miercoles', 'Jueves': 'Jueves', 'Viernes': 'Viernes' };
@@ -23,7 +24,7 @@ function aBloque(fila) {
 }
 
 function idAsesor(req) {
-    return req.session.usuario.id_usuario;
+    return idUsuarioActual(req);
 }
 
 // Revisa los datos que manda el navegador. Devuelve { error } o { dia, inicio, fin } listos para la BD.

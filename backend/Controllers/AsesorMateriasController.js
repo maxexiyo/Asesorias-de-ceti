@@ -1,7 +1,8 @@
 const asesorMateriaModel = require('../Models/AsesorMateriaModel');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 
 function idAsesor(req) {
-    return req.session.usuario.id_usuario;
+    return idUsuarioActual(req);
 }
 
 // el id llega por la URL; debe ser un entero positivo

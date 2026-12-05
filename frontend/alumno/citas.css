@@ -1,0 +1,15 @@
+.salir { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.tabs { display: flex; gap: 10px; margin: 18px 0; }
+.tab { padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; font-weight: 600; }
+.tab.activa { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cita-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--paper); }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acciones button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.acciones .prim { background: var(--amber); border-color: var(--amber); font-weight: 600; }
+.acciones .pel { color: var(--danger); border-color: var(--danger); }
+
+.cita-cabecera { display: flex; justify-content: space-between; align-items: center; }
+.cita-linea { margin: 6px 0; }
+.cita-detalle { margin: 4px 0; font-size: .9rem; }
+.cita-motivo { color: var(--danger); }

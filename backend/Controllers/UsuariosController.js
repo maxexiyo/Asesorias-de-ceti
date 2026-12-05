@@ -1,7 +1,13 @@
 const crypto = require('crypto');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 const bcrypt = require('bcryptjs');
 const db = require('../Configuracion/database');
-const { INICIO_POR_ROL } = require('../Middlewares/auth');
+
+const INICIO_POR_ROL = {
+    alumno: '/alumno/dashboard.html',
+    asesor: '/asesor/asesor.html',
+    admin: '/admin/admin.html'
+};
 
 const CETI_REGEX = /^[a-z0-9._%+-]+@ceti\.mx$/;
 const NOMBRE_REGEX = /^[\p{L}][\p{L} .'-]{1,59}$/u;
@@ -124,17 +130,10 @@ async function iniciarSesion(req, res) {
             rol: usuario.rol.toLowerCase()
         };
 
-        req.session.regenerate((err) => {
-            if (err) return res.status(500).json({ ok: false, error: 'servidor' });
-            req.session.usuario = datosUsuario;
-            req.session.save((errSave) => {
-                if (errSave) return res.status(500).json({ ok: false, error: 'servidor' });
-                res.json({
-                    ok: true,
-                    destino: INICIO_POR_ROL[datosUsuario.rol] || '/login/login.html',
-                    usuario: datosUsuario
-                });
-            });
+        res.json({
+            ok: true,
+            destino: INICIO_POR_ROL[datosUsuario.rol] || '/login/login.html',
+            usuario: datosUsuario
         });
     } catch (error) {
         console.error('Error al iniciar sesión:', error);
@@ -189,7 +188,10 @@ async function restablecerPassword(req, res) {
 }
 
 async function obtenerPerfil(req, res) {
-    const id = req.session.usuario.id_usuario;
+    const id = idUsuarioActual(req);
+    if (!id) {
+        return res.status(401).json({ ok: false, error: 'sesion' });
+    }
     try {
         const [filas] = await db.execute(
             `SELECT id_usuario, nombre, codigo, correo, rol, carrera, semestre, foto_url,
@@ -207,7 +209,10 @@ async function obtenerPerfil(req, res) {
 }
 
 async function actualizarPerfil(req, res) {
-    const id = req.session.usuario.id_usuario;
+    const id = idUsuarioActual(req);
+    if (!id) {
+        return res.status(401).json({ ok: false, error: 'sesion' });
+    }
     const nombre = limpiar(req.body.nombre);
     const carrera = limpiar(req.body.carrera) || null;
     const semestre = req.body.semestre ? Number(req.body.semestre) : null;
@@ -232,24 +237,48 @@ async function actualizarPerfil(req, res) {
                 [nombre, carrera, semestre, id]
             );
         }
-        req.session.usuario.nombre = nombre;
-        req.session.usuario.carrera = carrera;
-        req.session.usuario.semestre = semestre;
-        res.json({ ok: true });
+        res.json({ ok: true, usuario: { nombre, carrera, semestre } });
     } catch (error) {
         res.status(500).json({ ok: false, error: 'servidor' });
     }
 }
 
-function obtenerSesion(req, res) {
-    res.json({ ok: true, usuario: req.session.usuario });
+// Revisa que el id que manda el frontend sea de un usuario real y activo
+async function obtenerSesion(req, res) {
+    const id = idUsuarioActual(req);
+    if (!id) {
+        return res.status(401).json({ ok: false, error: 'sesion' });
+    }
+    try {
+        const [filas] = await db.execute(
+            `SELECT id_usuario, nombre, codigo, correo, rol, carrera, semestre, activo
+             FROM usuario WHERE id_usuario = ? LIMIT 1`,
+            [id]
+        );
+        if (!filas.length || filas[0].activo === 0) {
+            return res.status(401).json({ ok: false, error: 'sesion' });
+        }
+        const u = filas[0];
+        res.json({
+            ok: true,
+            usuario: {
+                id_usuario: u.id_usuario,
+                nombre: u.nombre,
+                codigo: u.codigo,
+                correo: u.correo,
+                carrera: u.carrera,
+                semestre: u.semestre,
+                rol: u.rol.toLowerCase()
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ ok: false, error: 'servidor' });
+    }
 }
 
+// La sesión vive en el navegador (sessionStorage); el frontend la borra al salir
 function cerrarSesion(req, res) {
-    req.session.destroy(() => {
-        res.clearCookie('sid');
-        res.json({ ok: true });
-    });
+    res.json({ ok: true });
 }
 
 module.exports = {

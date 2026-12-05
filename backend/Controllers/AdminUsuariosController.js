@@ -1,4 +1,5 @@
 const usuarioModel = require('../Models/UsuarioModel');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 
 const ROLES_BD = ['Alumno', 'Asesor', 'Admin'];
 
@@ -8,7 +9,7 @@ function idValido(valor) {
 }
 
 function esMiCuenta(req, id) {
-    return req.session.usuario.id_usuario === id;
+    return idUsuarioActual(req) === id;
 }
 
 // GET /api/admin/usuarios?q=texto&rol=Alumno

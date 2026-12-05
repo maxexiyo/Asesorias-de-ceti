@@ -1,4 +1,5 @@
 const matchModel = require('../Models/MatchModel');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 const alumnoModel = require('../Models/DisponibilidadAlumnoModel');
 
 const DIA_A_PANTALLA = {
@@ -23,7 +24,7 @@ function recortar(hora) {
 
 // GET /api/matches?materia=3   (materia es opcional)
 async function listar(req, res) {
-    const idAlumno = req.session.usuario.id_usuario;
+    const idAlumno = idUsuarioActual(req);
     const idMateria = Number(req.query.materia);
     const materia = Number.isInteger(idMateria) && idMateria > 0 ? idMateria : null;
 

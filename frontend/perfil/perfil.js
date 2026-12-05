@@ -15,56 +15,64 @@ var seccionDisponibilidad = document.getElementById("seccionDisponibilidad");
 var bloques = document.querySelectorAll(".bloque");
 var mensaje = document.getElementById("mensaje");
 
-// ---------- 2. FUNCIONES PARA LEER Y GUARDAR ----------
-function leerUsuarios() {
-  var texto = localStorage.getItem("usuarios");
-  if (texto == null) {
-    return [];
-  }
-  return JSON.parse(texto);
-}
-
-function guardarUsuarios(lista) {
-  localStorage.setItem("usuarios", JSON.stringify(lista));
-}
-
-// Guarda los cambios del usuario activo en la lista
-function guardarUsuarioActivo() {
-  var lista = leerUsuarios();
-  for (var i = 0; i < lista.length; i++) {
-    if (lista[i].correo == usuario.correo) {
-      lista[i] = usuario;
-    }
-  }
-  guardarUsuarios(lista);
-}
-
-// ---------- 3. SESIÓN ----------
-// Quién eres lo dice el servidor (cookie de sesión). Lo que sigue guardándose
-// en este navegador (localStorage) es la foto y el horario, mientras no haya API para eso.
+// ---------- 2. DATOS DEL USUARIO ----------
+// Nombre, carrera, semestre y foto viven en la base de datos (API /api/perfil).
+// Solo el horario de este panel se queda en este navegador (localStorage).
 var usuario = null;
 
-// Junta los datos del servidor con la foto y el horario guardados en el navegador
-function combinarConGuardado(datosServidor) {
-  var lista = leerUsuarios();
-  for (var i = 0; i < lista.length; i++) {
-    if (lista[i].correo == datosServidor.correo) {
-      lista[i].nombre = datosServidor.nombre;
-      lista[i].rol = datosServidor.rol;
-      guardarUsuarios(lista);
-      return lista[i];
-    }
-  }
-  var nuevo = {
-    nombre: datosServidor.nombre,
-    correo: datosServidor.correo,
-    rol: datosServidor.rol,
-    foto: "",
-    horario: []
-  };
-  lista.push(nuevo);
-  guardarUsuarios(lista);
-  return nuevo;
+function leerHorario() {
+  var texto = localStorage.getItem("horario:" + usuario.correo);
+  return texto == null ? [] : JSON.parse(texto);
+}
+
+function guardarHorario(lista) {
+  localStorage.setItem("horario:" + usuario.correo, JSON.stringify(lista));
+}
+
+// Manda el perfil completo al servidor para que se actualice la base de datos
+function guardarPerfilEnServidor() {
+  return fetch("/api/perfil", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      nombre: usuario.nombre,
+      carrera: usuario.carrera,
+      semestre: usuario.semestre,
+      foto_url: usuario.foto
+    })
+  }).then(function (respuesta) {
+    return respuesta.json().catch(function () { return {}; }).then(function (datos) {
+      if (!respuesta.ok || !datos.ok) {
+        throw new Error(datos.mensaje || "No se pudo guardar en el servidor");
+      }
+      // mantenemos al día el nombre que ve el resto de las páginas
+      var sesion = JSON.parse(sessionStorage.getItem("usuario") || "{}");
+      sesion.nombre = usuario.nombre;
+      Sesion.guardar(sesion);
+    });
+  });
+}
+
+// Pide el perfil a la base de datos
+function obtenerPerfilDelServidor() {
+  return fetch("/api/perfil")
+    .then(function (respuesta) {
+      if (!respuesta.ok) {
+        throw new Error("Error del servidor");
+      }
+      return respuesta.json();
+    })
+    .then(function (datos) {
+      var u = datos.usuario;
+      return {
+        nombre: u.nombre,
+        correo: u.correo,
+        rol: u.rol,
+        carrera: u.carrera,
+        semestre: u.semestre,
+        foto: u.foto_url || ""
+      };
+    });
 }
 
 // ---------- 4. MENSAJE EMERGENTE ----------
@@ -99,7 +107,7 @@ function mostrarFoto() {
 }
 
 function mostrarHorario() {
-  var guardados = usuario.horario || [];
+  var guardados = leerHorario();
   for (var i = 0; i < bloques.length; i++) {
     if (guardados.indexOf(i) != -1) {
       bloques[i].classList.add("activo");
@@ -161,10 +169,17 @@ archivoFoto.addEventListener("change", function () {
       var y = (imagen.height - lado) / 2;
       pincel.drawImage(imagen, x, y, lado, lado, 0, 0, 200, 200);
 
+      var fotoAnterior = usuario.foto;
       usuario.foto = lienzo.toDataURL("image/jpeg", 0.8);
-      guardarUsuarioActivo();
-      mostrarFoto();
-      mostrarMensaje("Foto de perfil guardada", false);
+      guardarPerfilEnServidor()
+        .then(function () {
+          mostrarFoto();
+          mostrarMensaje("Foto de perfil guardada", false);
+        })
+        .catch(function (error) {
+          usuario.foto = fotoAnterior;
+          mostrarMensaje(error.message, true);
+        });
     };
     imagen.src = evento.target.result;
   };
@@ -177,10 +192,17 @@ btnQuitarFoto.addEventListener("click", function () {
     mostrarMensaje("No tienes foto para quitar", true);
     return;
   }
+  var fotoAnterior = usuario.foto;
   usuario.foto = "";
-  guardarUsuarioActivo();
-  mostrarFoto();
-  mostrarMensaje("Foto eliminada", false);
+  guardarPerfilEnServidor()
+    .then(function () {
+      mostrarFoto();
+      mostrarMensaje("Foto eliminada", false);
+    })
+    .catch(function (error) {
+      usuario.foto = fotoAnterior;
+      mostrarMensaje(error.message, true);
+    });
 });
 
 // ---------- 7. GUARDAR EL NOMBRE ----------
@@ -197,15 +219,25 @@ btnGuardar.addEventListener("click", function () {
     return;
   }
 
+  var nombreAnterior = usuario.nombre;
   usuario.nombre = nuevoNombre;
-  guardarUsuarioActivo();
-  cargarPerfil();
-  mostrarMensaje("Perfil guardado", false);
+  btnGuardar.disabled = true;
 
-  // después de guardar, lo mandamos a la vista de su rol
-  setTimeout(function () {
-    window.location.href = Sesion.inicio(usuario.rol);
-  }, 1200);
+  guardarPerfilEnServidor()
+    .then(function () {
+      cargarPerfil();
+      mostrarMensaje("Perfil guardado", false);
+
+      // después de guardar, lo mandamos a la vista de su rol
+      setTimeout(function () {
+        window.location.href = Sesion.inicio(usuario.rol);
+      }, 1200);
+    })
+    .catch(function (error) {
+      usuario.nombre = nombreAnterior;
+      btnGuardar.disabled = false;
+      mostrarMensaje(error.message, true);
+    });
 });
 
 // ---------- 8. DISPONIBILIDAD DEL ASESOR ----------
@@ -228,24 +260,26 @@ btnGuardarHorario.addEventListener("click", function () {
     return;
   }
 
-  usuario.horario = elegidos;
-  guardarUsuarioActivo();
+  guardarHorario(elegidos);
   mostrarMensaje("Disponibilidad guardada (" + elegidos.length + " bloques)", false);
 });
 
 // ---------- 9. SALIR ----------
-// Cierra la sesión en el servidor; los datos del usuario se quedan guardados
+// Borra la sesión del navegador; los datos del usuario se quedan en la base de datos
 btnSalir.addEventListener("click", function () {
   Sesion.salir();
 });
 
 // ---------- 10. EJECUTAR AL ABRIR ----------
 Sesion.cargar()
+  .then(function () {
+    return obtenerPerfilDelServidor();
+  })
   .then(function (datos) {
-    usuario = combinarConGuardado(datos);
+    usuario = datos;
     document.getElementById("enlaceVolver").href = Sesion.inicio(usuario.rol);
     cargarPerfil();
   })
   .catch(function () {
-    mostrarMensaje("No se pudo cargar tu sesión. Revisa que el servidor esté encendido.", true);
+    mostrarMensaje("No se pudo cargar tu perfil. Revisa que el servidor esté encendido.", true);
   });

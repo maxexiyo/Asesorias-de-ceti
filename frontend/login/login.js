@@ -111,6 +111,7 @@
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.ok) {
+        sessionStorage.setItem('usuario', JSON.stringify(data.usuario));
         window.location.href = data.destino;
         return;
       }

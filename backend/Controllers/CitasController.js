@@ -1,8 +1,9 @@
 const crypto = require('crypto');
+const { idUsuarioActual } = require('../Configuracion/usuarioActual');
 const db = require('../Configuracion/database');
 
 async function solicitarCita(req, res) {
-    const idAlumno = req.session.usuario.id_usuario;
+    const idAlumno = idUsuarioActual(req);
     const { id_asesor, id_materia, fecha, hora_inicio, hora_fin, modalidad, tema } = req.body;
 
     if (!id_asesor || !id_materia || !fecha || !hora_inicio || !hora_fin) {
@@ -42,7 +43,7 @@ async function solicitarCita(req, res) {
 }
 
 async function aceptarCita(req, res) {
-    const idAsesor = req.session.usuario.id_usuario;
+    const idAsesor = idUsuarioActual(req);
     const idCita = Number(req.params.id);
 
     try {
@@ -76,7 +77,7 @@ async function aceptarCita(req, res) {
 }
 
 async function rechazarCita(req, res) {
-    const idAsesor = req.session.usuario.id_usuario;
+    const idAsesor = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const motivo = typeof req.body.motivo === 'string' ? req.body.motivo.trim() : '';
 
@@ -105,7 +106,7 @@ async function rechazarCita(req, res) {
 }
 
 async function proponerReprogramacion(req, res) {
-    const idUsuario = req.session.usuario.id_usuario;
+    const idUsuario = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const { nueva_fecha, nueva_inicio, nueva_fin } = req.body;
 
@@ -132,7 +133,7 @@ async function proponerReprogramacion(req, res) {
 }
 
 async function responderReprogramacion(req, res) {
-    const idUsuario = req.session.usuario.id_usuario;
+    const idUsuario = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const { aceptar } = req.body;
 
@@ -172,7 +173,7 @@ async function responderReprogramacion(req, res) {
 }
 
 async function cancelarCita(req, res) {
-    const idUsuario = req.session.usuario.id_usuario;
+    const idUsuario = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const motivo = typeof req.body.motivo === 'string' ? req.body.motivo.trim() : '';
 
@@ -208,7 +209,7 @@ async function cancelarCita(req, res) {
 }
 
 async function cerrarCita(req, res) {
-    const idAsesor = req.session.usuario.id_usuario;
+    const idAsesor = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const { asistio } = req.body;
 
@@ -230,7 +231,7 @@ async function cerrarCita(req, res) {
 }
 
 async function listarMisCitas(req, res) {
-    const idUsuario = req.session.usuario.id_usuario;
+    const idUsuario = idUsuarioActual(req);
     try {
         const [citas] = await db.execute(
             `SELECT c.*, m.nombre AS materia_nombre, m.clave AS materia_clave,
@@ -254,7 +255,7 @@ async function listarMisCitas(req, res) {
 }
 
 async function evaluarCita(req, res) {
-    const idEvaluador = req.session.usuario.id_usuario;
+    const idEvaluador = idUsuarioActual(req);
     const idCita = Number(req.params.id);
     const c1 = Number(req.body.criterio_1);
     const c2 = Number(req.body.criterio_2);
@@ -303,7 +304,7 @@ async function evaluarCita(req, res) {
 }
 
 async function reportarComentario(req, res) {
-    const idReportante = req.session.usuario.id_usuario;
+    const idReportante = idUsuarioActual(req);
     const idEvaluacion = Number(req.params.id);
     const motivo = typeof req.body.motivo === 'string' ? req.body.motivo.trim() : 'Lenguaje ofensivo o inapropiado';
 
